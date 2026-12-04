@@ -29,7 +29,7 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 .seg{display:flex;background:var(--c2);border-radius:15px;padding:4px}.seg button{flex:1;background:transparent;min-height:44px}.seg .on{background:var(--am);color:#2b1a05}
 .box{background:var(--c1);border-radius:18px;padding:14px;margin-bottom:12px}
 .glasses{display:flex;flex-wrap:wrap;justify-content:space-around;gap:30px 6px;padding-top:26px;margin-bottom:10px}
-.g{flex:1 1 28%;max-width:170px;text-align:center;position:relative}
+.g{flex:1 1 28%;max-width:150px;text-align:center;position:relative}
 .g .cr{position:absolute;top:-30px;left:0;right:0;font-size:32px}
 .gw{position:relative}.gw svg{width:100%;height:auto;display:block}
 .gt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:8%;font-size:clamp(34px,11vw,54px);font-weight:900;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 6px #000a}
@@ -42,6 +42,10 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 .ec .st{display:flex;align-items:center;gap:4px}.ec .st button{min-width:42px;min-height:52px;padding:0;font-size:24px}
 .ec .st input{text-align:center;font-size:24px;font-weight:800;padding:8px 0;min-width:0}
 .ent.many{flex-direction:column}.many .ec{display:flex;align-items:center;gap:8px;text-align:left}.many .ec .en{flex:1;margin:0;font-size:15px;color:var(--ink)}.many .ec .st{width:190px;flex:none}.many .go{width:100%;min-height:54px}
+#app.game{display:flex;flex-direction:column;padding-bottom:0}#app.game>*{flex:none}
+#bar{order:0}#ps{order:1}#gl{order:3}#hi{order:6;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#en.stk{order:5;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+#en.top{order:2;margin-bottom:6px}
 .go{width:62px;font-size:30px;background:var(--am);color:#2b1a05;flex:none}
 .hint{font-size:12px;text-align:center;margin-top:6px;color:var(--mute)}.hint.ok{color:var(--ok)}.hint.bad{color:#ffb35c}
 .rd{background:var(--c1);border-radius:14px;padding:11px 14px;margin-top:8px}.rd b{font-size:15px}.rd small{display:block;color:var(--mute);margin-top:2px}
@@ -192,8 +196,8 @@ function header(){
 }
 function paint(full){
   header();
-  if(view!=="game"||!cfg){if(full)$("#app").innerHTML=setup();return}
-  if(full||!$("#gl")){$("#app").innerHTML=`<div id="bar"></div><div id="ps"></div><div class="glasses" id="gl"></div><div id="en"></div><div id="hi"></div>`;paintEntry()}
+  if(view!=="game"||!cfg){if(full){$("#app").className="";$("#app").innerHTML=setup()}return}
+  if(full||!$("#gl")){$("#app").className="game";$("#app").innerHTML=`<div id="bar"></div><div id="ps"></div><div class="glasses" id="gl"></div><div id="en"></div><div id="hi"></div>`;paintEntry()}
   paintBoard();if(tvOn)paintTv()
 }
 function paintBoard(){
@@ -217,7 +221,7 @@ function paintBoard(){
 }
 function paintEntry(){
   const a=act(),e=$("#en");if(!e)return;
-  e.innerHTML=`<div class="ent${a>3?" many":""}">${Array.from({length:a},(_,i)=>`<div class="ec"><div class="en">${esc(mode()===2?(i===0?"Team Weiß":"Team Schwarz"):nm(i))}</div>
+  e.className=a>3?"top":"stk";e.innerHTML=`<div class="ent${a>3?" many":""}">${Array.from({length:a},(_,i)=>`<div class="ec"><div class="en">${esc(mode()===2?(i===0?"Team Weiß":"Team Schwarz"):nm(i))}</div>
   <div class="st"><button data-a="m" data-i="${i}">−</button><input id="s${i}" data-i="${i}" inputmode="numeric" pattern="[0-9]*" value="${cur[i]}"><button data-a="p" data-i="${i}">＋</button></div></div>`).join("")}
   <button class="go" data-a="go" aria-label="Runde speichern">＋</button></div><div class="hint" id="sh"></div>`;hint()
 }
