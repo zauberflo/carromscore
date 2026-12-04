@@ -83,6 +83,11 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 #app.game>#en.stk{position:static;padding:6px 0 4px;order:5}
 #app.game>#hi{order:6;flex:none;max-height:24vh;overflow-y:auto;padding-bottom:0}
 @media (min-aspect-ratio:1/1){#app.game>#hi{max-height:30vh}}
+/* Zahl skaliert mit dem Glas, nicht mit dem Bildschirm */
+#gl:not(.wrap) .gw{container-type:size}
+#gl:not(.wrap) .gt{font-size:clamp(16px,min(46cqw,34cqh),84px);padding-top:6%}
+#gl.wrap .gw{container-type:inline-size}
+#gl.wrap .gt{font-size:clamp(16px,38cqw,54px)}
 </style></head>
 <body>
 <header id="hd"></header><div id="app"></div><div id="ov"></div>
@@ -93,7 +98,7 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.6.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.6.1";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
