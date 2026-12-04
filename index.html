@@ -49,7 +49,7 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 @media (max-width:360px){.many .ec .st{width:140px}.ec .st button{min-width:38px}.many .ec .en{font-size:14px}}
 .go{width:62px;font-size:30px;background:var(--am);color:#2b1a05;flex:none}
 .hint{font-size:12px;text-align:center;margin-top:6px;color:var(--mute)}.hint.ok{color:var(--ok)}.hint.bad{color:#ffb35c}
-.rd{background:var(--c1);border-radius:14px;padding:11px 14px;margin-top:8px}.rd b{font-size:15px}.rd small{display:block;color:var(--mute);margin-top:2px}
+.rd{cursor:pointer;background:var(--c1);border-radius:14px;padding:11px 14px;margin-top:8px}.rd b{font-size:15px}.rd small{display:block;color:var(--mute);margin-top:2px}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .sheet>.body{flex:1;overflow-y:auto;padding:4px 14px calc(16px + env(safe-area-inset-bottom))}
 .tabs{display:flex;gap:6px;padding:0 14px 8px}.tabs button{flex:1;min-height:42px}.tabs .on{background:var(--am);color:#2b1a05}
@@ -71,6 +71,18 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.chip{min-height:38px;padding:0 12px;font-size:14px;background:var(--c1);border:1px solid #ffffff1f}
 .md{max-height:92vh;overflow-y:auto}.tabs button{padding:0 4px;font-size:14px}.it button{min-width:40px;padding:0 6px}
 .qr{display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:8px 0}.qr svg{width:210px;height:210px;display:block}
+/* flexibles Spielfeld: Gläser nutzen den freien Platz, Eingabe immer sichtbar */
+#app.game{overflow-y:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#app.game>#gl{flex:1 1 auto;min-height:150px;flex-wrap:nowrap;align-items:stretch;gap:8px;padding-top:30px;margin-bottom:6px}
+#app.game>#gl.wrap{flex-wrap:wrap;gap:30px 6px;min-height:0}
+#gl .g{display:flex;flex-direction:column;min-height:0;max-width:260px}
+#gl .gw{flex:1 1 auto;min-height:90px}
+#gl .gw svg{position:absolute;inset:0;width:100%;height:100%}
+#gl.wrap .g{flex:1 1 28%;max-width:150px}#gl.wrap .gw{flex:none;min-height:0}#gl.wrap .gw svg{position:static;height:auto}
+#gl:not(.wrap) .gt{font-size:clamp(30px,min(11vw,10vh),84px)}
+#app.game>#en.stk{position:static;padding:6px 0 4px;order:5}
+#app.game>#hi{order:6;flex:none;max-height:24vh;overflow-y:auto;padding-bottom:0}
+@media (min-aspect-ratio:1/1){#app.game>#hi{max-height:30vh}}
 </style></head>
 <body>
 <header id="hd"></header><div id="app"></div><div id="ov"></div>
@@ -81,7 +93,7 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.5.1";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.6.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -254,7 +266,7 @@ function header(){
   const g=view==="game"&&cfg;
   $("#hd").innerHTML=`<span class="dot${online?" on":""}"></span><h1>${g?"ID: "+esc(gid):"CARROM MASTER"}</h1>
   <button data-a="info" aria-label="Info">ℹ️</button>
-  ${g?`<button data-a="tv" aria-label="TV">📺</button><button data-a="pause" aria-label="Pause">${cfg.is_paused?"▶️":"🚬"}</button><button data-a="undo" aria-label="Rückgängig" ${canUndo&&rounds.length?"":'style="opacity:.3"'}>↩️</button><button data-a="exit" aria-label="Verlassen">🚪</button>`
+  ${g?`<button data-a="tv" aria-label="TV">📺</button><button data-a="pause" aria-label="Pause">${cfg.is_paused?"▶️":"🚬"}</button><button data-a="undo" aria-label="Rückgängig" ${rounds.length&&!cfg.finished?"":'style="opacity:.3"'}>↩️</button><button data-a="exit" aria-label="Verlassen">🚪</button>`
   :`<button data-a="stats" aria-label="Statistik">🏆</button>`}`
 }
 function paint(full){
@@ -267,7 +279,7 @@ function paintBoard(){
   const a=act(),t=totals(),tg=target(),mx=Math.max(...t),mn=Math.min(...t);
   $("#bar").innerHTML=`<div class="bar"><span>${mode()===2?"Runde "+rounds.length+" / 8":"Runde "+rounds.length}</span><span>Ziel ${tg}</span><span>⏱ <span id="tm">${mmss(elapsed())}</span></span></div><div class="chips"><button class="chip" data-a="chart">📈 Verlauf</button><button class="chip" data-a="inv">👥 Einladen</button><button class="chip" data-a="draw">🎲 Auslosung</button></div>`;
   $("#ps").innerHTML=cfg.is_paused?'<div class="pause">🚬 PAUSE – ZEIT GESTOPPT</div>':"";
-  $("#gl").innerHTML=t.map((v,i)=>{
+  $("#gl").className="glasses"+(a>3?" wrap":"");$("#gl").innerHTML=t.map((v,i)=>{
     const f=1-Math.min(1,v/tg),from=prevF[i]==null?f:prevF[i];prevF[i]=f;
     const isL=v===mx&&mx>0,isLast=v===mn&&mx>0&&a>1&&mn!==mx;
     return `<div class="g">${isL?'<div class="cr">👑</div>':isLast?'<div class="cr">💩</div>':""}
@@ -428,7 +440,7 @@ function editRound(k){
   ov(`<div class="modal"><div class="md"><h2>Runde ${rounds.indexOf(r)+1} bearbeiten</h2><p>Punkte korrigieren, dann speichern.</p>
   ${ev.map((v,i)=>`<div class="ec" style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="en" style="flex:1;text-align:left;font-size:15px;color:var(--ink);margin:0">${esc(lab(i))}</div>
   <div class="st" style="width:190px"><button data-a="rm" data-i="${i}">−</button><input id="r${i}" data-i="${i}" inputmode="numeric" pattern="[0-9]*" value="${v}"><button data-a="rp" data-i="${i}">＋</button></div></div>`).join("")}
-  <div class="row" style="margin-top:14px"><button data-a="cl">Abbrechen</button><button data-a="rsave" data-arm class="pri" style="min-height:48px">Speichern</button></div></div></div>`)
+  <div class="row" style="margin-top:14px"><button data-a="cl">Abbrechen</button><button data-a="rsave" data-arm class="pri" style="min-height:48px">Speichern</button></div><button data-a="rdel" data-arm class="ghost" style="width:100%;margin-top:10px;color:var(--bad)">🗑️ Diese Runde löschen</button></div></div>`)
 }
 function saveRoundEdit(){
   const pts={};ev.forEach((x,i)=>pts[String(i)]=x);
@@ -459,13 +471,13 @@ document.addEventListener("click",e=>{
     case"m":cur[i]=Math.max(0,cur[i]-1);$("#s"+i).value=cur[i];hint();break;
     case"p":cur[i]++;$("#s"+i).value=cur[i];hint();break;
     case"go":submit();break;case"pause":togglePause();break;
-    case"undo":if(canUndo&&rounds.length)ov(`<div class="modal"><div class="md"><h2>Runde löschen?</h2><p>Die letzte Runde wird entfernt.</p><div class="row"><button data-a="cl">Nein</button><button data-a="undoy" class="pri" style="min-height:48px">Ja</button></div></div></div>`);else toast("Nur die zuletzt eingetragene Runde kann zurückgenommen werden");break;
+    case"undo":if(rounds.length&&!cfg.finished)ov(`<div class="modal"><div class="md"><h2>Runde löschen?</h2><p>Die letzte Runde wird entfernt.</p><div class="row"><button data-a="cl">Nein</button><button data-a="undoy" class="pri" style="min-height:48px">Ja</button></div></div></div>`);else toast(rounds.length?"Spiel beendet – Ergebnis im Highscore bearbeiten":"Keine Runde vorhanden");break;
     case"undoy":db.child("games/"+gid+"/rounds/"+rounds[rounds.length-1].key).remove();canUndo=false;closeOv();header();break;
     case"exit":ov(`<div class="modal"><div class="md"><h2>Spiel verlassen?</h2><p>Das Spiel bleibt gespeichert, du kannst mit der ID wieder beitreten.</p><div class="row"><button data-a="cl">Nein</button><button data-a="leave" class="pri" style="min-height:48px">Ja, beenden</button></div></div></div>`);break;
     case"leave":leave();break;case"rematch":leave();newGame();break;case"cl":closeOv();break;
     case"tv":tvOn=true;paintTv();break;case"tvx":closeOv();break;
     case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup();break;case"mgo":doRename();break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k);break;case"pwo":checkPw();break;case"pwx":pwBack();break;case"stx":openStats();break;
-    case"re":editRound(b.dataset.k);break;case"rm":ev[i]=Math.max(0,ev[i]-1);$("#r"+i).value=ev[i];break;case"rp":ev[i]++;$("#r"+i).value=ev[i];break;case"rsave":saveRoundEdit();break;
+    case"re":editRound(b.dataset.k);break;case"rm":ev[i]=Math.max(0,ev[i]-1);$("#r"+i).value=ev[i];break;case"rp":ev[i]++;$("#r"+i).value=ev[i];break;case"rsave":saveRoundEdit();break;case"rdel":db.child("games/"+gid+"/rounds/"+ek).remove();closeOv();toast("Runde gelöscht");break;
     case"addp":P.players=Math.min(8,P.players+1);W("players",P.players);paint(true);break;case"delp":P.players=Math.max(2,P.players-1);W("players",P.players);paint(true);break;
     case"tab":tab=b.dataset.k;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.k===tab));$("#sb").innerHTML=statsHtml();break;
     case"sh":{const v=hs[b.dataset.k],t="🏆 CARROM GEWONNEN!\n\n👑 Sieger: "+v.winner+"\n📊 Punkte: "+v.score+"\n📝 Info: "+v.details+"\n📅 Datum: "+v.date+"\n\nAus der Carrom Master App! 🍻";
