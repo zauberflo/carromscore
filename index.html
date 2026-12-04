@@ -81,7 +81,7 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.5.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.5.1";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -415,7 +415,7 @@ function cleanup(){
   findEmpty().then(ids=>{emptyIds=ids;
     ov(`<div class="modal"><div class="md"><h2>Leere Spiele</h2>${ids.length?`<p>${ids.length} Spiele ohne eine einzige Runde (älter als 12 Std.) gefunden:<br><b style="color:var(--ink);font-size:13px">${esc(ids.slice(0,30).join(", "))}${ids.length>30?" …":""}</b><br><br>Highscores bleiben unberührt.</p>
     <div class="row"><button data-a="stx">Abbrechen</button><button data-a="clgo" data-arm class="pri" style="min-height:48px">Entfernen</button></div>`:`<p>Keine leeren Spiele gefunden.</p><button class="pri" data-a="stx">Zurück</button>`}</div></div>`)}
-  ).catch(()=>{toast("Fehler beim Lesen der Datenbank");openStats()})
+  ).catch(e=>{ov(`<div class="modal"><div class="md"><h2>Fehler beim Lesen</h2><p>Meldung der Datenbank:<br><b style="color:var(--ink);font-size:13px">${esc((e&&(e.code||"")+" "+(e&&e.message||e))||"unbekannt")}</b></p><button class="pri" data-a="stx">Zurück</button></div></div>`)})
 }
 async function doCleanup(){
   const patch={};emptyIds.forEach(id=>patch[id]=null);
