@@ -46,6 +46,7 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 #bar{order:0}#ps{order:1}#gl{order:3}#hi{order:6;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #en.stk{order:5;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
 #en.top{order:2;margin-bottom:6px}
+@media (max-width:360px){.many .ec .st{width:140px}.ec .st button{min-width:38px}.many .ec .en{font-size:14px}}
 .go{width:62px;font-size:30px;background:var(--am);color:#2b1a05;flex:none}
 .hint{font-size:12px;text-align:center;margin-top:6px;color:var(--mute)}.hint.ok{color:var(--ok)}.hint.bad{color:#ffb35c}
 .rd{background:var(--c1);border-radius:14px;padding:11px 14px;margin-top:8px}.rd b{font-size:15px}.rd small{display:block;color:var(--mute);margin-top:2px}
@@ -73,7 +74,7 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.2.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.3.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -220,8 +221,8 @@ function paintBoard(){
   clearInterval(tmr);tmr=setInterval(()=>{const e=$("#tm");if(e)e.textContent=mmss(elapsed());const f=$("#tvt");if(f)f.textContent=mmss(rounds.reduce((x,r)=>x+secs(r.dur),0)+elapsed())},1000)
 }
 function paintEntry(){
-  const a=act(),e=$("#en");if(!e)return;
-  e.className=a>3?"top":"stk";e.innerHTML=`<div class="ent${a>3?" many":""}">${Array.from({length:a},(_,i)=>`<div class="ec"><div class="en">${esc(mode()===2?(i===0?"Team Weiß":"Team Schwarz"):nm(i))}</div>
+  const a=act(),e=$("#en"),mn=a>=3||innerWidth<400;if(!e)return;
+  e.className=a>3?"top":"stk";e.innerHTML=`<div class="ent${mn?" many":""}">${Array.from({length:a},(_,i)=>`<div class="ec"><div class="en">${esc(mode()===2?(i===0?"Team Weiß":"Team Schwarz"):nm(i))}</div>
   <div class="st"><button data-a="m" data-i="${i}">−</button><input id="s${i}" data-i="${i}" inputmode="numeric" pattern="[0-9]*" value="${cur[i]}"><button data-a="p" data-i="${i}">＋</button></div></div>`).join("")}
   <button class="go" data-a="go" aria-label="Runde speichern">＋</button></div><div class="hint" id="sh"></div>`;hint()
 }
@@ -264,7 +265,7 @@ function statsHtml(){
 }
 const fmtD=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+" Std. "+m+" Min.":m+" Min."};
 function openStats(){
-  ov(`<div class="sheet"><header><h1>STATISTIK 🏆</h1><button data-a="mng" aria-label="Name ersetzen">🧹</button><button data-a="cl">✕</button></header>
+  ov(`<div class="sheet"><header><h1>STATISTIK 🏆</h1><button data-a="cln" aria-label="Leere Spiele entfernen">🧽</button><button data-a="mng" aria-label="Name ersetzen">🧹</button><button data-a="cl">✕</button></header>
   <div class="tabs">${[["rank","Ranking"],["mon","Monat"],["yr","Jahre"]].map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${tab===k?"on":""}">${l}</button>`).join("")}</div><div class="body" id="sb"><div class="empty">Lade…</div></div></div>`);
   if(hsRef)hsRef.off();hsRef=db.child("highscores");hsRef.on("value",s=>{hs=s.val();const b=$("#sb");if(b)b.innerHTML=statsHtml()})
 }
@@ -303,6 +304,25 @@ async function doRename(){
       if(Array.isArray(v.participants))patch[k+"/participants"]=v.participants.map(x=>x.toLowerCase()===raw.toLowerCase()?nn:x);n++}re.lastIndex=0});
   if(!n){toast("Nichts gefunden");return}
   await db.child("highscores").update(patch);toast(n+" Einträge geändert");openStats()
+}
+let emptyIds=[];
+async function findEmpty(){
+  const g=(await db.child("games").get()).val()||{},lim=nowS()-12*36e5,out=[];
+  Object.keys(g).forEach(id=>{const v=g[id]||{},c=v.config,r=v.rounds;
+    if(id===gid||!c)return;
+    if((!r||!Object.keys(r).length)&&(+c.round_start_ts||0)&&(+c.round_start_ts)<lim)out.push(id)});
+  return out
+}
+function cleanup(){
+  ov('<div class="modal"><div class="md"><h2>Leere Spiele</h2><p>Suche…</p></div></div>');
+  findEmpty().then(ids=>{emptyIds=ids;
+    ov(`<div class="modal"><div class="md"><h2>Leere Spiele</h2>${ids.length?`<p>${ids.length} Spiele ohne eine einzige Runde (älter als 12 Std.) gefunden:<br><b style="color:var(--ink);font-size:13px">${esc(ids.slice(0,30).join(", "))}${ids.length>30?" …":""}</b><br><br>Highscores bleiben unberührt.</p>
+    <div class="row"><button data-a="stx">Abbrechen</button><button data-a="clgo" data-arm class="pri" style="min-height:48px">Entfernen</button></div>`:`<p>Keine leeren Spiele gefunden.</p><button class="pri" data-a="stx">Zurück</button>`}</div></div>`)}
+  ).catch(()=>{toast("Fehler beim Lesen der Datenbank");openStats()})
+}
+async function doCleanup(){
+  const patch={};emptyIds.forEach(id=>patch[id]=null);
+  await db.child("games").update(patch);toast(emptyIds.length+" leere Spiele entfernt");emptyIds=[];openStats()
 }
 function editRound(k){
   const r=rounds.find(x=>x.key===k);if(!r)return;
@@ -346,7 +366,7 @@ document.addEventListener("click",e=>{
     case"exit":ov(`<div class="modal"><div class="md"><h2>Spiel verlassen?</h2><p>Das Spiel bleibt gespeichert, du kannst mit der ID wieder beitreten.</p><div class="row"><button data-a="cl">Nein</button><button data-a="leave" class="pri" style="min-height:48px">Ja, beenden</button></div></div></div>`);break;
     case"leave":leave();break;case"cl":closeOv();break;
     case"tv":tvOn=true;paintTv();break;case"tvx":closeOv();break;
-    case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"mgo":doRename();break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k);break;case"pwo":checkPw();break;case"stx":openStats();break;
+    case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup();break;case"mgo":doRename();break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k);break;case"pwo":checkPw();break;case"stx":openStats();break;
     case"re":editRound(b.dataset.k);break;case"rm":ev[i]=Math.max(0,ev[i]-1);$("#r"+i).value=ev[i];break;case"rp":ev[i]++;$("#r"+i).value=ev[i];break;case"rsave":saveRoundEdit();break;
     case"addp":P.players=Math.min(8,P.players+1);W("players",P.players);paint(true);break;case"delp":P.players=Math.max(2,P.players-1);W("players",P.players);paint(true);break;
     case"tab":tab=b.dataset.k;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.k===tab));$("#sb").innerHTML=statsHtml();break;
