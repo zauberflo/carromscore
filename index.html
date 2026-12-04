@@ -73,7 +73,7 @@ label,.lb{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px;font-
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.1.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.2.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -232,7 +232,7 @@ function setup(){
   <label>Zielpunkte</label><input id="tg" inputmode="numeric" pattern="[0-9]*" value="${esc(P.target)}">
   ${t?`<div class="lb">Team Weiß</div>${f(0,"Spieler 1")}${f(1,"Spieler 2")}<div class="lb">Team Schwarz</div>${f(2,"Spieler 1")}${f(3,"Spieler 2")}`:
   `<div style="height:6px"></div>${Array.from({length:P.players},(_,i)=>f(i,"Spieler "+(i+1))).join("")}<div class="row"><button data-a="addp" ${P.players>=8?"disabled":""}>＋ Spieler</button><button data-a="delp" class="ghost" ${P.players<=2?"disabled":""}>− Spieler</button></div>`}</div>
-  <button class="pri" data-a="start">SPIEL STARTEN</button>
+  <button class="pri" data-a="start">SPIEL STARTEN</button><div class="hint" style="margin-top:14px">Version ${VERSION}</div>
   <div class="box" style="margin-top:18px"><label style="margin-top:0">Laufendem Spiel beitreten</label><div class="row"><input id="jn" inputmode="numeric" placeholder="C-  ID (z.B. 4567)" style="flex:2"><button data-a="join" style="flex:1">Beitreten</button></div></div>`
 }
 function paintTv(){
@@ -327,7 +327,7 @@ function info(){
   <label>JSON API Endpunkt</label><button data-a="api" style="width:100%;font-size:13px;word-break:break-all;padding:10px">${esc(api)}<br>(tippen zum Kopieren)</button>
   <label>Datenbank-URL (App neu laden nach Änderung)</label><input id="du" value="${esc(dbUrl)}" autocapitalize="off" autocorrect="off">
   <div class="sw" style="display:flex;justify-content:space-between;align-items:center;margin:14px 0"><span>Klick-Sound</span><div class="seg" style="width:130px"><button data-a="snd" data-v="1" class="${sound?"on":""}">An</button><button data-a="snd" data-v="0" class="${sound?"":"on"}">Aus</button></div></div>
-  <div class="row"><button data-a="cl">Prost!</button><button data-a="sdb" class="ghost">URL speichern</button></div></div></div>`)
+  <div class="row"><button data-a="cl">Prost!</button><button data-a="sdb" class="ghost">URL speichern</button></div><button data-a="rl" class="ghost" style="width:100%;margin-top:10px">App neu laden (Cache leeren)</button></div></div>`)
 }
 
 /* ---- Events ---- */
@@ -353,6 +353,7 @@ document.addEventListener("click",e=>{
     case"sh":{const v=hs[b.dataset.k],t="🏆 CARROM GEWONNEN!\n\n👑 Sieger: "+v.winner+"\n📊 Punkte: "+v.score+"\n📝 Info: "+v.details+"\n📅 Datum: "+v.date+"\n\nAus der Carrom Master App! 🍻";
       navigator.share?navigator.share({text:t}).catch(()=>{}):(navigator.clipboard.writeText(t),toast("Match-Info kopiert"));break}
     case"csv":{const k=b.dataset.k,csv="Datum;Sieger;Punkte;Details;Modus\n"+list().filter(({v,t})=>String(k).includes("-")?(v.year+"-"+String(v.month).padStart(2,"0"))===k:String(v.year||new Date(t).getFullYear())===k).map(({v})=>[v.date,v.winner,v.score,v.details,v.game_mode].join(";")).join("\n");navigator.clipboard.writeText(csv);toast("CSV-Daten kopiert");break}
+    case"rl":{(async()=>{try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()})();break}
     case"api":navigator.clipboard.writeText(dbUrl+"/live_api.json");toast("API-Link kopiert");break;
     case"snd":W("sound",b.dataset.v==="1");toast("Gespeichert – App neu laden");break;
     case"sdb":{const u=$("#du").value.trim();if(/^https:\/\/.+/.test(u)){W("db",u);location.reload()}else toast("Ungültige URL");break}
