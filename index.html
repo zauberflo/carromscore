@@ -102,7 +102,7 @@ html[data-theme=light] .gt{color:#2b1a05;text-shadow:0 1px 3px #fff9}
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.6.2";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="4.6.3";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -286,7 +286,7 @@ function paint(full){
 }
 function paintBoard(){
   const a=act(),t=totals(),tg=target(),mx=Math.max(...t),mn=Math.min(...t);
-  $("#bar").innerHTML=`<div class="bar"><span>${mode()===2?"Runde "+rounds.length+" / 8":"Runde "+rounds.length}</span><span>Ziel ${tg}</span><span>⏱ <span id="tm">${mmss(elapsed())}</span></span></div><div class="chips"><button class="chip" data-a="chart">📈 Verlauf</button><button class="chip" data-a="inv">👥 Einladen</button><button class="chip" data-a="draw">🎲 Auslosung</button></div>`;
+  $("#bar").innerHTML=`<div class="bar"><span>${(()=>{const n=cfg.finished?rounds.length:rounds.length+1;return mode()===2?"Runde "+Math.min(n,8)+" / 8":"Runde "+n})()}</span><span>Ziel ${tg}</span><span>⏱ <span id="tm">${mmss(elapsed())}</span></span></div><div class="chips"><button class="chip" data-a="chart">📈 Verlauf</button><button class="chip" data-a="inv">👥 Einladen</button><button class="chip" data-a="draw">🎲 Auslosung</button></div>`;
   $("#ps").innerHTML=cfg.is_paused?'<div class="pause">🚬 PAUSE – ZEIT GESTOPPT</div>':"";
   $("#gl").className="glasses"+(a>3?" wrap":"");$("#gl").innerHTML=t.map((v,i)=>{
     const f=1-Math.min(1,v/tg),from=prevF[i]==null?f:prevF[i];prevF[i]=f;
