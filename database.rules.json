@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "games": {
+      ".read": "auth != null && auth.uid === 'ADMIN_UID'",
+      "$game": {
+        ".read": true,
+        ".write": "newData.exists() || (auth != null && auth.uid === 'ADMIN_UID')"
+      }
+    },
+    "live_api": { ".read": true, ".write": true },
+    "highscores": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'ADMIN_UID'",
+      "$win": { ".write": "!data.exists() && newData.exists()" }
+    }
+  }
+}

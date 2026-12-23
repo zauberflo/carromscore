@@ -126,14 +126,15 @@ summary.it{cursor:pointer;list-style:none}summary::-webkit-details-marker{displa
 <nav><button data-a="home" data-t="spiel" class="on">Spiel</button><button data-a="stats" data-t="stats">Bestenliste</button><button data-a="info" data-t="info">Info</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.1.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.2.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
-let db,off=0,online=false;
+let auth=null,user=null,db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
 let known=[],fi=null,lastWin=null,gid=null,cfg=null,rounds=[],cur=Array(8).fill(0),canUndo=false,shown=false,busy=false,view="setup",hs=null,hsRef=null,tab="rank",tvOn=false,tmr,prevF=[];
 const sound=L("sound",true),click=new Audio("click.mp3");let ac;
@@ -196,6 +197,8 @@ function init(){
     d.ref(".info/connected").on("value",s=>{online=!!s.val();const e=$(".dot");if(e)e.className="dot"+(online?" on":"")});
     d.ref(".info/serverTimeOffset").on("value",s=>off=s.val()||0)}
   catch(e){$("#app").innerHTML='<div class="empty">Firebase konnte nicht geladen werden.<br>Bitte Internetverbindung prüfen.</div>';return false}
+  // Anmeldung nur für den Admin; Mitspieler brauchen keine
+  try{auth=firebase.auth();auth.languageCode="de";auth.onAuthStateChanged(u=>{user=u;const s=$("#ov .sheet");if(s&&s.dataset.t==="info"&&!$("#ov .modal"))info()})}catch(e){auth=null}
   return true
 }
 const TS=()=>firebase.database.ServerValue.TIMESTAMP;
@@ -260,7 +263,7 @@ function saveWin(w,t,dsec){
   // Schlüssel pro Spiel => kein doppelter Eintrag, auch wenn mehrere Geräte gleichzeitig speichern
   db.child("highscores/win_"+gid).transaction(c=>c?undefined:{winner:winners.join(" & "),score:t[w],
     date:pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)+" "+pad(d.getHours())+":"+pad(d.getMinutes()),
-    details:det,game_mode:m,timestamp:TS(),year:d.getFullYear(),month:d.getMonth()+1,duration_seconds:dsec,winners:winners,participants:parts})
+    details:det,game_mode:m,timestamp:TS(),year:d.getFullYear(),month:d.getMonth()+1,duration_seconds:dsec,winners:winners,participants:parts}).catch(()=>{})
 }
 function checkWin(){
   if(shown||!cfg)return;const t=totals(),w=evalWin(t,rounds.length,mode(),target());
@@ -475,14 +478,32 @@ function openStats(){
   <div class="tabs">${[["rank","Ranking"],["king","King"],["mon","Monat"],["yr","Jahre"]].map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${tab===k?"on":""}">${l}</button>`).join("")}</div><div class="body" id="sb"><div class="empty">Lade…</div></div></div>`);
   if(hsRef)hsRef.off();hsRef=db.child("highscores");hsRef.on("value",s=>{hs=s.val();const b=$("#sb");if(b)b.innerHTML=statsHtml()})
 }
-const PWH="41ba9b7fd73fee94811144fcb9b2900cc36b91260b9ba111bfd3490a4c163856";let unlocked=false,pwNext=null,pwBack=null,ek=null,ev=[];
+let pwNext=null,pwBack=null,ek=null,ev=[];
 const lab=i=>mode()===2?(i===0?"Weiß":"Schwarz"):nm(i);
-async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+/* ---- Admin-Anmeldung (Firebase). Wer wirklich ändern darf, entscheiden die Datenbank-Regeln: database.rules.json ---- */
+const AERR={"auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/invalid-login-credentials":"E-Mail oder Passwort stimmt nicht.","auth/wrong-password":"E-Mail oder Passwort stimmt nicht.","auth/user-not-found":"E-Mail oder Passwort stimmt nicht.","auth/invalid-email":"Das ist keine gültige E-Mail-Adresse.","auth/missing-email":"Bitte gib zuerst deine E-Mail-Adresse ein.","auth/missing-password":"Bitte gib dein Passwort ein.","auth/too-many-requests":"Zu viele Versuche. Warte ein paar Minuten oder setze das Passwort zurück.","auth/network-request-failed":"Keine Verbindung. Prüfe dein Internet.","auth/user-disabled":"Dieses Konto ist gesperrt.","auth/operation-not-allowed":"Die Anmeldung ist in Firebase noch nicht eingeschaltet.","auth/configuration-not-found":"Die Anmeldung ist in Firebase noch nicht eingeschaltet."};
+const aerr=e=>AERR[e&&e.code]||"Das hat nicht geklappt ("+((e&&e.code)||"unbekannt")+").";
+const denied=e=>{console.warn(e);toast(/permission.denied/i.test((e&&(e.code||"")+" "+e.message)||"")?"Keine Berechtigung – als Admin neu anmelden":"Speichern fehlgeschlagen")};
 function askPw(next,back){
-  if(unlocked){next();return}pwNext=next;pwBack=back||openStats;
-  ov(`<div class="modal"><div class="md"><h2>Master-Passwort</h2><p>Nur zum Bearbeiten der Highscores.</p><input id="pw" type="password" autocomplete="off" style="margin-bottom:14px"><div class="row"><button data-a="pwx">Abbrechen</button><button data-a="pwo" class="pri" style="min-height:48px">OK</button></div></div></div>`)
+  if(user){next();return}pwNext=next;pwBack=back||openStats;
+  if(!auth){toast("Anmeldung nicht verfügbar – Internet prüfen");return}
+  ov(`<div class="modal"><form class="md" id="lg" novalidate><h2>Admin-Anmeldung</h2><p>Nur zum Bearbeiten nötig. Mitspielen geht ohne.</p>
+  <div style="text-align:left"><label for="lm">E-Mail</label><input id="lm" name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(L("admail",""))}">
+  <label for="pw">Passwort</label><input id="pw" name="password" type="password" autocomplete="current-password"></div><p class="err" id="le" role="alert"></p>
+  <button class="pri" type="submit">Anmelden</button><div class="row" style="margin-top:10px"><button type="button" class="ghost" data-a="pwx">Abbrechen</button><button type="button" class="ghost" data-a="pwr" style="padding:0 6px">Passwort vergessen</button></div></form></div>`)
 }
-async function checkPw(){try{if((await sha($("#pw").value))===PWH){unlocked=true;pwNext()}else toast("Falsches Passwort")}catch(e){toast("Passwortprüfung nur über HTTPS möglich")}}
+async function login(){
+  const m=$("#lm").value.trim(),p=$("#pw").value,b=$("#lg .pri"),e=$("#le");e.textContent="";
+  if(!m||!p){e.textContent=AERR[m?"auth/missing-password":"auth/missing-email"];return}
+  b.disabled=true;
+  try{user=(await auth.signInWithEmailAndPassword(m,p)).user;W("admail",m);if(b.isConnected)pwNext()}
+  catch(x){e.textContent=aerr(x);b.disabled=false}
+}
+async function resetPw(m,out){
+  if(!m){out(AERR["auth/missing-email"]);return}
+  try{await auth.sendPasswordResetEmail(m)}catch(x){if(x.code!=="auth/user-not-found"){out(aerr(x));return}}
+  out("Falls es ein Konto mit dieser Adresse gibt, ist der Link unterwegs. Schau auch im Spam-Ordner nach.",true)
+}
 function editHs(k){
   const v=hs&&hs[k];if(!v)return;
   ov(`<div class="modal"><div class="md" style="text-align:left"><h2>Highscore bearbeiten</h2>
@@ -532,7 +553,7 @@ async function doCleanup(){
 }
 function editRound(k){
   const r=rounds.find(x=>x.key===k);if(!r)return;
-  if(cfg.finished){toast("Spiel beendet – Ergebnis in der Bestenliste bearbeiten (Stift, Passwort)");return}
+  if(cfg.finished){toast("Spiel beendet – Ergebnis in der Bestenliste bearbeiten (Stift, nur Admin)");return}
   ek=k;ev=r.p.slice(0,act());
   ov(`<div class="modal"><div class="md"><h2>Runde ${rounds.indexOf(r)+1} bearbeiten</h2><p>Punkte korrigieren, dann speichern.</p>
   ${ev.map((v,i)=>`<div class="ec" style="margin-bottom:8px">${coin(i)}<div class="en" style="text-align:left">${esc(lab(i))}</div>
@@ -552,9 +573,10 @@ function info(){
   ov(`<div class="sheet" data-t="info"><header><img src="icon-192.png" alt=""><h1>Carrom <span>Master</span></h1></header><div class="body">
   <h2>„Zwischen Leber und Milz passt immer noch ein Pils – und eine Runde Carrom!“</h2><p style="color:var(--mute);margin:0 0 14px">App von Senior Codemaster Flo · Version ${VERSION}</p>
   <div class="box"><div class="set" style="margin-top:0"><span>Design</span>${seg("thm",[["auto","Auto"],["light","Hell"],["dark","Dunkel"]],L("theme","auto"))}</div><div class="set"><span>Klick-Sound</span>${seg("snd",[["1","An"],["0","Aus"]],L("sound",true)?"1":"0")}</div></div>
+  <h2>Admin</h2><div class="box">${user?`<div>Angemeldet als <b style="overflow-wrap:anywhere">${esc(user.email)}</b></div><div class="row" style="margin-top:12px"><button data-a="adpw" style="padding:0 6px">Passwort ändern</button><button data-a="adout" class="ghost">Abmelden</button></div>`:`<div style="color:var(--mute);margin-bottom:12px">Zum Bearbeiten der Bestenliste. Mitspielen geht ohne Anmeldung.</div><button data-a="adin" style="width:100%">Als Admin anmelden</button>`}</div>
   <h2>Technik</h2><div class="box"><label style="margin-top:0">Live-API für Anzeigen (tippen zum Kopieren)</label><button data-a="api" class="ghost" style="width:100%;font-size:13px;word-break:break-all;padding:10px">${esc(api)}</button>
   <label for="du">Datenbank-URL (App neu laden nach Änderung)</label><input id="du" value="${esc(dbUrl)}" autocapitalize="off" autocorrect="off">
-  <button data-a="sdb" style="width:100%;margin-top:10px">URL ändern (Passwort)</button><button data-a="rl" class="ghost" style="width:100%;margin-top:10px">App neu laden (Cache leeren)</button></div></div></div>`)
+  <button data-a="sdb" style="width:100%;margin-top:10px">URL ändern (nur Admin)</button><button data-a="rl" class="ghost" style="width:100%;margin-top:10px">App neu laden (Cache leeren)</button></div></div></div>`)
 }
 
 /* ---- Events ---- */
@@ -573,7 +595,7 @@ document.addEventListener("click",e=>{
     case"exit":ov(`<div class="modal"><div class="md"><h2>Spiel verlassen?</h2><p>Das Spiel bleibt gespeichert, du kannst mit der ID wieder beitreten.</p><div class="row"><button data-a="cl">Nein</button><button data-a="leave" class="pri" style="min-height:48px">Ja, beenden</button></div></div></div>`);break;
     case"leave":leave();break;case"rematch":leave();newGame();break;case"cl":closeOv();break;
     case"tv":tvOn=true;paintTv();break;case"tvx":closeOv();break;
-    case"home":closeOv();break;case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup();break;case"mgo":doRename();break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k);break;case"pwo":checkPw();break;case"pwx":pwBack();break;case"stx":openStats();break;
+    case"home":closeOv();break;case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup().catch(denied);break;case"mgo":doRename().catch(denied);break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k).catch(denied);break;case"pwr":resetPw($("#lm").value.trim(),(t,ok)=>{const e=$("#le");if(e){e.textContent=t;e.style.color=ok?"var(--ok)":""}});break;case"adin":askPw(info,info);break;case"adpw":if(user)resetPw(user.email,(t,ok)=>toast(ok?"Link an "+user.email+" geschickt":t));break;case"adout":auth.signOut().then(()=>{user=null;info();toast("Abgemeldet")});break;case"pwx":pwBack();break;case"stx":openStats();break;
     case"re":editRound(b.dataset.k);break;case"rm":ev[i]=Math.max(0,ev[i]-1);$("#r"+i).value=ev[i];break;case"rp":ev[i]++;$("#r"+i).value=ev[i];break;case"rsave":saveRoundEdit();break;case"rdel":db.child("games/"+gid+"/rounds/"+ek).remove();closeOv();toast("Runde gelöscht");break;
     case"addp":P.players=Math.min(8,P.players+1);W("players",P.players);paint(true);break;case"delp":P.players=Math.max(2,P.players-1);W("players",P.players);paint(true);break;
     case"tab":tab=b.dataset.k;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.k===tab));$("#sb").innerHTML=statsHtml();break;
@@ -595,6 +617,7 @@ document.addEventListener("click",e=>{
     case"sdb":{const u=$("#du").value.trim();if(/^https:\/\/.+/.test(u))askPw(()=>{W("db",u);location.reload()},info);else toast("Ungültige URL");break}
   }
 });
+document.addEventListener("submit",e=>{if(e.target.id==="lg"){e.preventDefault();login()}});
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.n!=null){P.names[+t.dataset.n]=t.value;W("names",P.names)}
