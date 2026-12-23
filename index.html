@@ -32,7 +32,7 @@ header button{min-height:44px;min-width:44px;padding:0;background:#ffffff14;colo
 header button.off{opacity:.35}
 .dot{width:10px;height:10px;border-radius:50%;background:#ff8f80;flex:none;margin:0 4px}.dot.on{background:#6fdc8c}
 nav{position:fixed;left:0;right:0;bottom:0;height:var(--nav);z-index:25;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:0 var(--r) env(safe-area-inset-bottom) var(--l)}
-nav button{background:none;color:var(--mute);border-radius:0;min-height:0;font-size:14px;font-weight:600;padding:0 4px}
+nav button{background:none;color:var(--mute);border-radius:0;min-height:0;font-size:13px;line-height:1.15;font-weight:600;padding:0 4px;display:grid;gap:3px;place-items:center;align-content:center}nav .ic{width:23px;height:23px}
 nav button.on{color:var(--bad);box-shadow:inset 0 3px 0 var(--bad)}
 #app{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 max(14px,var(--r)) 22px max(14px,var(--l))}
 h2{font:400 22px/1.15 var(--slab);margin:16px 0 12px}
@@ -108,7 +108,7 @@ summary.it{cursor:pointer;list-style:none}summary::-webkit-details-marker{displa
 #tv small{font-size:14px}
 .toast{position:fixed;left:calc(50% - var(--navr)/2);bottom:calc(var(--nav) + 16px);transform:translateX(-50%);background:#2a150d;color:#fff;border:1px solid #ffffff30;padding:11px 16px;border-radius:12px;font-weight:600;z-index:60;font-size:14px;width:max-content;max-width:90%;text-align:center}
 @media (max-width:370px){header h1{font-size:18px}header button{min-width:42px}#bar .chip{font-size:13px;padding:0 6px}#bar .chip .ic{display:none}.ec .st{width:158px}.ec .st button{width:44px}}
-@media (max-height:640px) and (max-width:639px){:root{--nav:calc(46px + env(safe-area-inset-bottom))}header{min-height:54px;padding-top:calc(env(safe-area-inset-top) + 5px);padding-bottom:5px}#app.game{gap:7px;padding-top:7px}.ent{gap:5px;padding:7px}.ec .st button,.go{min-height:42px}.bar{padding-bottom:4px}#bar .chip{min-height:36px}#gl{min-height:150px;padding-block:18px}}
+@media (max-height:640px) and (max-width:639px){:root{--nav:calc(48px + env(safe-area-inset-bottom))}nav button{font-size:12px;gap:2px}nav .ic{width:21px;height:21px}header{min-height:54px;padding-top:calc(env(safe-area-inset-top) + 5px);padding-bottom:5px}#app.game{gap:7px;padding-top:7px}.ent{gap:5px;padding:7px}.ec .st button,.go{min-height:42px}.bar{padding-bottom:4px}#bar .chip{min-height:36px}#gl{min-height:150px;padding-block:18px}}
 /* Quer, Tablet, aufgeklappt: zwei Spalten */
 @media (min-width:640px){
  #app:not(.game){padding-left:max(18px,calc((100% - 1040px)/2));padding-right:max(18px,var(--r),calc((100% - 1040px)/2))}
@@ -124,15 +124,15 @@ summary.it{cursor:pointer;list-style:none}summary::-webkit-details-marker{displa
 .probe{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 html[data-rail]{--nav:env(safe-area-inset-bottom,0px);--navw:0px}
 html[data-rail=right]{--navr:env(safe-area-inset-right,0px);--r:0px}html[data-rail=left]{--navw:env(safe-area-inset-left,0px);--l:0px}
-[data-rail] nav{inset:0 0 0 auto;width:var(--navr);height:auto;grid-template-columns:1fr;grid-auto-rows:72px;align-content:center;background:var(--wood);border:0;padding:160px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+[data-rail] nav{inset:0 0 0 auto;width:var(--navr);height:auto;grid-template-columns:1fr;grid-auto-rows:60px;gap:12px;align-content:center;background:var(--wood);border:0;padding:160px 0 calc(6px + env(safe-area-inset-bottom,0px))}
 [data-rail=left] #tv{border-left-width:var(--navw)}[data-rail=left] .modal{padding-left:var(--navw)}[data-rail=left] .toast{left:calc(50% + var(--navw)/2)}
 [data-rail=left] nav{inset:0 auto 0 0;width:var(--navw)}
-[data-rail] nav button{color:#f9ecd6;font-size:13px;padding:0 2px}[data-rail] nav button.on{color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}[data-rail=left] nav button.on{box-shadow:inset -3px 0 0 var(--gold)}
+[data-rail] nav button{color:#f9ecd6;margin:0 2px;padding:0;border-radius:16px}[data-rail] nav button.on{color:var(--gold);background:#ffffff1f;box-shadow:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <header id="hd"></header><div id="app"></div><div id="ov"></div>
-<nav><button data-a="home" data-t="spiel" class="on">Spiel</button><button data-a="stats" data-t="stats">Bestenliste</button><button data-a="info" data-t="info">Info</button></nav>
+<nav><button data-a="home" data-t="spiel" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="2.500" width="19" height="19" rx="2.500"/><path d="M7.500 2.500a5 5 0 0 1-5 5M16.500 2.500a5 5 0 0 0 5 5M2.500 16.500a5 5 0 0 1 5 5M21.500 16.500a5 5 0 0 0-5 5"/><circle cx="12" cy="12" r="2.500" fill="currentColor"/></svg>Spiel</button><button data-a="stats" data-t="stats"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v6M8 21h8"/></svg>Bestenliste</button><button data-a="info" data-t="info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Info</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -141,7 +141,7 @@ html[data-rail=right]{--navr:env(safe-area-inset-right,0px);--r:0px}html[data-ra
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.3.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.4.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let auth=null,user=null,db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
