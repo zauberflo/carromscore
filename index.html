@@ -97,6 +97,7 @@ summary.it{cursor:pointer;list-style:none}summary::-webkit-details-marker{displa
 .md{background:var(--card);border-radius:20px;padding:20px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;text-align:center;border-top:10px solid var(--wood)}
 .md h2{margin:0 0 8px}.md p{color:var(--mute);margin:6px 0 16px}.md .it{background:var(--bg);text-align:left}
 .qr{display:inline-block;background:#fff;padding:10px;border-radius:14px;margin:8px 0}.qr svg{width:210px;height:210px}
+.scan{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:8px solid var(--wood);background:#1a0a05}.md .err{color:var(--bad);font-weight:600;font-size:14px;margin:10px 0}.md .err:empty{margin:0 0 12px}
 .res{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.res svg{width:104px;height:131px}.res.m svg{width:70px;height:88px}
 .ch{border-width:8px;border-radius:14px;padding:2px;margin:8px 0}.ch::before,.ch::after{display:none}
 #dr{font:400 28px/1.2 var(--slab);min-height:96px;display:flex;align-items:center;justify-content:center;color:var(--am)}
@@ -130,7 +131,7 @@ summary.it{cursor:pointer;list-style:none}summary::-webkit-details-marker{displa
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.0.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.1.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -154,7 +155,7 @@ const crown='<svg viewBox="0 0 44 36" aria-hidden="true">'+CROWN+'</svg>';
 const big=(i,v,f,from,mark)=>`<svg viewBox="0 -26 100 124" role="img" aria-label="${v} Punkte${mark===1?", führt":mark===2?", Letzter":""}">${mark===1?'<g transform="translate(33.500 -27) scale(.75)">'+CROWN+'</g>':mark===2?'<g transform="translate(35 -26) scale(.72)">'+HAUFEN+'</g>':""}
 <circle cx="50" cy="50" r="44" fill="none" stroke="#4a1f14" stroke-opacity=".22" stroke-width="5"/><circle class="ring" data-f="${f}" cx="50" cy="50" r="44" fill="none" stroke="${f<=0?"#f5b52e":"#b91f2e"}" stroke-width="5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100*from}" transform="rotate(-90 50 50)"/>
 ${disc(i)}<text class="sc" x="50" y="62" font-size="${String(v).length>2?25:34}" fill="${COL[i%8][3]}">${v}</text></svg>`;
-const ICO={tv:'<rect x="2.500" y="6" width="19" height="13" rx="2"/><path d="M8 2.500l4 3.500 4-3.500M8 22h8"/>',pause:'<path d="M2 15h16v4H2zM6.500 15v4M21.500 15v4M18 11.500c0-3 3.500-2.500 3.500-5.500S19 3.500 19 2"/>',play:'<path d="M7 4l12 8-12 8z" fill="currentColor"/>',undo:'<path d="M4 9h10a6 6 0 0 1 0 12H8M8 4.500L3.500 9 8 13.500"/>',exit:'<path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/>',chart:'<path d="M3 3v18h18M7 15l4-5 4 3 5-7"/>',inv:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',edit:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>',del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 5"/><circle cx="15.500" cy="8.500" r="1"/>',share:'<path d="M12 15V3M8 7l4-4 4 4M5 12v9h14v-9"/>',mix:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',clean:'<path d="M14 3l-3 9M6 12h11l2 9H4zM9 21l1-4M14 21l-.5-4"/>',name:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6M13 20l1-4 6-6 3 3-6 6z"/>',next:'<path d="M9 5l7 7-7 7"/>'};
+const ICO={scan:'<path d="M17 12v4a1 1 0 0 1-1 1h-4M17 3h2a2 2 0 0 1 2 2v2M17 8V7M21 17v2a2 2 0 0 1-2 2h-2M3 7V5a2 2 0 0 1 2-2h2M7 17h.01M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="5" height="5" rx="1"/>',tv:'<rect x="2.500" y="6" width="19" height="13" rx="2"/><path d="M8 2.500l4 3.500 4-3.500M8 22h8"/>',pause:'<path d="M2 15h16v4H2zM6.500 15v4M21.500 15v4M18 11.500c0-3 3.500-2.500 3.500-5.500S19 3.500 19 2"/>',play:'<path d="M7 4l12 8-12 8z" fill="currentColor"/>',undo:'<path d="M4 9h10a6 6 0 0 1 0 12H8M8 4.500L3.500 9 8 13.500"/>',exit:'<path d="M14 3H5v18h9M10 12h11M17 8l4 4-4 4"/>',chart:'<path d="M3 3v18h18M7 15l4-5 4 3 5-7"/>',inv:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/>',dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3"/>',edit:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>',del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 5"/><circle cx="15.500" cy="8.500" r="1"/>',share:'<path d="M12 15V3M8 7l4-4 4 4M5 12v9h14v-9"/>',mix:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',clean:'<path d="M14 3l-3 9M6 12h11l2 9H4zM9 21l1-4M14 21l-.5-4"/>',name:'<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6M13 20l1-4 6-6 3 3-6 6z"/>',next:'<path d="M9 5l7 7-7 7"/>'};
 const ico=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 // Eröffnungsaufstellung: Queen in der Mitte, 6 Steine innen, 12 außen
 function hero(){
@@ -323,8 +324,38 @@ async function shareImg(title,lines,sub){
 function invite(){
   const u=location.origin+location.pathname+"?join="+gid.replace("C-","");let qr;
   try{const q=qrcode(0,"M");q.addData(u);q.make();qr=q.createSvgTag(5,0)}catch(e){qr="<p style='color:#333'>QR-Code nicht verfügbar</p>"}
-  ov(`<div class="modal"><div class="md"><h2>Mitspielen</h2><div class="qr">${qr}</div><p style="margin-top:0">ID: <b style="color:var(--ink)">${esc(gid)}</b><br>QR-Code mit der Handykamera scannen</p>
-  <button class="pri" data-a="shr" style="margin-bottom:10px">Einladung teilen</button><button class="ghost" data-a="cl" style="width:100%">Schließen</button></div></div>`)
+  ov(`<div class="modal"><div class="md"><h2>Mitspielen</h2><div class="qr">${qr}</div><p style="margin-top:0">ID: <b style="color:var(--ink)">${esc(gid)}</b><br>Zum Mitspielen auf der Startseite „QR-Code scannen“ antippen oder die Handykamera nehmen.</p>
+  <button class="pri" data-a="shr" style="margin-bottom:10px">Einladung teilen</button>${canScan?`<button class="wi" data-a="scan" style="width:100%;margin-bottom:10px">${ico("scan")}Anderen Code scannen</button>`:""}<button class="ghost" data-a="cl" style="width:100%">Schließen</button></div></div>`)
+}
+/* Scanner: liest den Einladungscode mit der Kamera (jsQR, wie in Quitt). Bilder bleiben auf dem Gerät. */
+const canScan=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+async function scan(){
+  ov(`<div class="modal"><div class="md"><h2>QR-Code scannen</h2><p>Halte die Kamera auf den Code, den dir jemand im Spiel unter „Einladen“ zeigt.</p>
+  <video class="scan" muted playsinline aria-label="Kamerabild"></video><p class="err" role="alert"></p><button class="ghost" data-a="cl" style="width:100%">Abbrechen</button></div></div>`);
+  const video=$(".scan"),err=video.nextElementSibling,active=()=>video.isConnected;let stream,done=false;
+  const stop=()=>stream&&stream.getTracks().forEach(t=>t.stop());
+  try{
+    const [cam,{default:readQr}]=await Promise.all([
+      navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}}}).then(s=>{stream=s;if(done)stop();return s}),
+      import("./jsqr.js")]);
+    if(!active())return;
+    video.muted=true;video.srcObject=cam;await video.play();
+    const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
+    while(active()){
+      if(video.videoWidth){
+        const k=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight)),w=c.width=Math.round(video.videoWidth*k),h=c.height=Math.round(video.videoHeight*k);
+        x.drawImage(video,0,0,w,h);
+        const q=readQr(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"}),m=q&&/[?&]join=(?:C-)?(\d{4})(?!\d)/i.exec(q.data);
+        if(m){buzz(30);closeOv();join(m[1]);return}
+        if(q&&q.data)err.textContent="Das ist kein Einladungscode von Carrom Master."
+      }
+      await new Promise(r=>setTimeout(r,120))
+    }
+  }catch(e){
+    if(!active())return;console.warn(e);
+    err.textContent=e.name==="NotAllowedError"?"Carrom Master darf die Kamera nicht verwenden. Erlaube sie in den Einstellungen deines Browsers oder gib die ID ein.":
+      e.name==="NotFoundError"?"Dieses Gerät hat keine Kamera. Gib stattdessen die ID ein.":"Die Kamera lässt sich gerade nicht öffnen. Versuch es noch einmal oder gib die ID ein."
+  }finally{done=true;stop()}
 }
 function spin(opts){const el=$("#dr");if(!el)return;let i=0,k=0;const t=setInterval(()=>{el.textContent=opts[i++%opts.length];if(++k>14){clearInterval(t);el.textContent=opts[Math.floor(Math.random()*opts.length)];buzz(30)}},90)}
 function drawM(){
@@ -377,7 +408,7 @@ function setup(){
   <button class="ghost wi" data-a="shuf" style="width:100%;margin-top:12px">${ico("mix")}${t?"Teams auslosen":"Reihenfolge mischen"}</button>
   <div class="set"><label for="tg" style="margin:0">Zielpunkte</label><input id="tg" inputmode="numeric" pattern="[0-9]*" value="${esc(P.target)}" style="width:110px;text-align:center;font-weight:700"></div>
   <button class="pri" data-a="start" style="margin-top:14px">Spiel starten</button></div></div>
-  <div><h2>Mitspielen</h2><div class="box"><label for="jn" style="margin-top:0">Laufendem Spiel beitreten</label><div class="row"><input id="jn" inputmode="numeric" placeholder="ID, z. B. 4567" style="flex:2"><button data-a="join" style="flex:1;padding:0 8px">Beitreten</button></div></div><div class="ver">Version ${VERSION}</div></div></div>`
+  <div><h2>Mitspielen</h2><div class="box">${canScan?`<button class="wi" data-a="scan" style="width:100%">${ico("scan")}QR-Code scannen</button>`:""}<label for="jn"${canScan?"":' style="margin-top:0"'}>${canScan?"Oder ID eingeben":"Laufendem Spiel beitreten"}</label><div class="row"><input id="jn" inputmode="numeric" placeholder="ID, z. B. 4567" style="flex:2"><button data-a="join" style="flex:1;padding:0 8px">Beitreten</button></div></div><div class="ver">Version ${VERSION}</div></div></div>`
 }
 function paintTv(){
   const a=act(),t=totals();
@@ -551,7 +582,7 @@ document.addEventListener("click",e=>{
     case"csv":{const k=b.dataset.k,csv="Datum;Sieger;Punkte;Details;Modus\n"+list().filter(({v,t})=>String(k).includes("-")?(v.year+"-"+String(v.month).padStart(2,"0"))===k:String(v.year||new Date(t).getFullYear())===k).map(({v})=>[v.date,v.winner,v.score,v.details,v.game_mode].join(";")).join("\n");navigator.clipboard.writeText(csv);toast("CSV-Daten kopiert");break}
     case"rl":{(async()=>{try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()})();break}
     case"chart":ov(`<div class="modal"><div class="md"><h2>Punkteverlauf</h2>${chartHtml()}<button class="pri" data-a="cl">Schließen</button></div></div>`);break;
-    case"inv":invite();break;case"shr":share();break;case"draw":drawM();break;
+    case"inv":invite();break;case"scan":scan();break;case"shr":share();break;case"draw":drawM();break;
     case"who":spin(Array.from({length:act()},(_,k)=>dname(k)));break;case"coin":spin(["Kopf","Zahl"]);break;
     case"wimg":if(lastWin)shareImg(lastWin.title,lastWin.lines,lastWin.sub);break;
     case"img":{const v=hs[b.dataset.k];if(v)shareImg(String(v.winner),[v.score+" Punkte"],v.details+"\n"+v.date);break}
