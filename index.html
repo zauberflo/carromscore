@@ -141,7 +141,7 @@ html[data-rail=right]{--navr:env(safe-area-inset-right,0px);--r:0px}html[data-ra
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.4.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.5.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let auth=null,user=null,db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
@@ -576,11 +576,35 @@ function saveRoundEdit(){
   if(w!=null&&!cfg.finished)saveWin(w,t,sim.reduce((x,y)=>x+secs(y.dur),0));
   closeOv();toast("Runde geändert")
 }
+/* Bier-Sprüche für die Info-Seite: bei jedem Öffnen ein anderer */
+const SPRUCH=[
+  "Zwischen Leber und Milz passt immer noch ein Pils – und eine Runde Carrom!",
+  "Kein Bier vor vier. Zum Glück ist beim Carrom immer irgendwo vier.",
+  "Hopfen und Malz, der Striker erhalt’s!",
+  "Erst die Queen, dann das Helle. Oder umgekehrt.",
+  "Wer die Queen versenkt, bekommt eingeschenkt.",
+  "Das Glas ist halb leer? Dann bist du mit der Runde dran.",
+  "Ich hab nicht danebengeschossen, das Bier hat den Tisch bewegt.",
+  "Bier formt den Körper, Carrom den Charakter.",
+  "Ein Foul ist schnell verziehen, ein verschüttetes Bier nie.",
+  "Puder aufs Brett, Schaum aufs Bier – mehr Ordnung braucht kein Mensch.",
+  "Vier Taschen, zwei Teams, eine Kiste. Mathematik kann so schön sein.",
+  "Lieber ein Stein im Loch als ein Loch im Fass.",
+  "Durst ist schlimmer als Heimweh. Verlieren ist schlimmer als Durst.",
+  "Der Klügere kippt nach. Der Bessere locht ein.",
+  "Im Bier liegt Wahrheit, im Striker liegt Hoffnung.",
+  "Nach dem dritten Bier spiele ich alles über Bande. Auch den Heimweg.",
+  "Ruhige Hand, kühles Blondes, freche Klappe: fertig ist der Carrom-Profi.",
+  "Wer zuletzt locht, zahlt die nächste Runde.",
+  "Alkoholfrei gilt auch. Danebenschießen leider nicht.",
+  "Prost! Auf die, die treffen, und auf die, die wenigstens einschenken."];
+let spruch=0;
+function neuerSpruch(){const last=L("spruch",-1);do spruch=Math.floor(Math.random()*SPRUCH.length);while(spruch===last);W("spruch",spruch)}
 function info(){
   const api=dbUrl+"/live_api.json";
   const seg=(a,o,c)=>`<div class="seg">${o.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${v===c?"on":""}">${l}</button>`).join("")}</div>`;
   ov(`<div class="sheet" data-t="info"><header><img src="icon-192.png" alt=""><h1>Carrom <span>Master</span></h1></header><div class="body">
-  <h2>„Zwischen Leber und Milz passt immer noch ein Pils – und eine Runde Carrom!“</h2><p style="color:var(--mute);margin:0 0 14px">App von Senior Codemaster Flo · Version ${VERSION}</p>
+  <h2>„${SPRUCH[spruch]}“</h2><p style="color:var(--mute);margin:0 0 14px">App von Senior Codemaster Flo · Version ${VERSION}</p>
   <div class="box"><div class="set" style="margin-top:0"><span>Design</span>${seg("thm",[["auto","Auto"],["light","Hell"],["dark","Dunkel"]],L("theme","auto"))}</div><div class="set"><span>Klick-Sound</span>${seg("snd",[["1","An"],["0","Aus"]],L("sound",true)?"1":"0")}</div></div>
   <h2>Admin</h2><div class="box">${user?`<div>Angemeldet als <b style="overflow-wrap:anywhere">${esc(user.email)}</b></div><div class="row" style="margin-top:12px"><button data-a="adpw" style="padding:0 6px">Passwort ändern</button><button data-a="adout" class="ghost">Abmelden</button></div>`:`<div style="color:var(--mute);margin-bottom:12px">Zum Bearbeiten der Bestenliste. Mitspielen geht ohne Anmeldung.</div><button data-a="adin" style="width:100%">Als Admin anmelden</button>`}</div>
   <h2>Technik</h2><div class="box"><label style="margin-top:0">Live-API für Anzeigen (tippen zum Kopieren)</label><button data-a="api" class="ghost" style="width:100%;font-size:13px;word-break:break-all;padding:10px">${esc(api)}</button>
@@ -604,7 +628,7 @@ document.addEventListener("click",e=>{
     case"exit":ov(`<div class="modal"><div class="md"><h2>Spiel verlassen?</h2><p>Das Spiel bleibt gespeichert, du kannst mit der ID wieder beitreten.</p><div class="row"><button data-a="cl">Nein</button><button data-a="leave" class="pri" style="min-height:48px">Ja, beenden</button></div></div></div>`);break;
     case"leave":leave();break;case"rematch":leave();newGame();break;case"cl":closeOv();break;
     case"tv":tvOn=true;paintTv();break;case"tvx":closeOv();break;
-    case"home":closeOv();break;case"stats":openStats();break;case"info":info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup().catch(denied);break;case"mgo":doRename().catch(denied);break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k).catch(denied);break;case"pwr":resetPw($("#lm").value.trim(),(t,ok)=>{const e=$("#le");if(e){e.textContent=t;e.style.color=ok?"var(--ok)":""}});break;case"adin":askPw(info,info);break;case"adpw":if(user)resetPw(user.email,(t,ok)=>toast(ok?"Link an "+user.email+" geschickt":t));break;case"adout":auth.signOut().then(()=>{user=null;info();toast("Abgemeldet")});break;case"pwx":pwBack();break;case"stx":openStats();break;
+    case"home":closeOv();break;case"stats":openStats();break;case"info":neuerSpruch();info();break;case"mng":askPw(manage);break;case"cln":askPw(cleanup);break;case"clgo":doCleanup().catch(denied);break;case"mgo":doRename().catch(denied);break;case"eh":{const k=b.dataset.k;askPw(()=>editHs(k));break}case"ehs":saveHs(b.dataset.k).catch(denied);break;case"pwr":resetPw($("#lm").value.trim(),(t,ok)=>{const e=$("#le");if(e){e.textContent=t;e.style.color=ok?"var(--ok)":""}});break;case"adin":askPw(info,info);break;case"adpw":if(user)resetPw(user.email,(t,ok)=>toast(ok?"Link an "+user.email+" geschickt":t));break;case"adout":auth.signOut().then(()=>{user=null;info();toast("Abgemeldet")});break;case"pwx":pwBack();break;case"stx":openStats();break;
     case"re":editRound(b.dataset.k);break;case"rm":ev[i]=Math.max(0,ev[i]-1);$("#r"+i).value=ev[i];break;case"rp":ev[i]++;$("#r"+i).value=ev[i];break;case"rsave":saveRoundEdit();break;case"rdel":db.child("games/"+gid+"/rounds/"+ek).remove();closeOv();toast("Runde gelöscht");break;
     case"addp":P.players=Math.min(8,P.players+1);W("players",P.players);paint(true);break;case"delp":P.players=Math.max(2,P.players-1);W("players",P.players);paint(true);break;
     case"tab":tab=b.dataset.k;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.k===tab));$("#sb").innerHTML=statsHtml();break;
@@ -635,7 +659,16 @@ document.addEventListener("input",e=>{
   else if(t.id&&/^r\d$/.test(t.id)){ev[+t.dataset.i]=Math.max(0,parseInt(t.value)||0)}
 });
 document.addEventListener("focusin",e=>{if(e.target.id&&/^[sr]\d$/.test(e.target.id))e.target.select();if(e.target.dataset&&e.target.dataset.n!=null)fi=+e.target.dataset.n});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="game")wake(true)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(view==="game")wake(true);checkVersion()});
+// Vom Home-Bildschirm läuft oft noch die alte Seite weiter: beim Zurückkehren neu laden, wenn es eine neue Version gibt.
+// Nur auf der Startseite ohne offenes Fenster und je Version nur einmal, damit keine Eingabe verloren geht.
+async function checkVersion(){
+  try{
+    const m=(await (await fetch("./",{cache:"no-store"})).text()).match(/VERSION="([\d.]+)"/),a=document.activeElement;
+    if(!m||m[1]===VERSION||sessionStorage.getItem("neu")===m[1]||view!=="setup"||$("#ov").innerHTML||(a&&a.tagName==="INPUT"))return;
+    sessionStorage.setItem("neu",m[1]);location.reload()
+  }catch(e){}
+}
 
 function loadHs(){db.child("highscores").get().then(s=>{hs=s.val();known=rank().map(x=>x.n);const a=document.activeElement;if(view==="setup"&&!cfg&&!(a&&a.tagName==="INPUT"))paint(true)}).catch(()=>{})}
 /* ---- Start ---- */
