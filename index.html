@@ -176,7 +176,7 @@ function klang(k){
   if(snd[k])return snd[k];
   const [len,peak,bau,tail]=KLANG[k],b=new AudioBuffer({length:Math.round(len*SR),sampleRate:SR,numberOfChannels:1}),d=b.getChannelData(0);
   bau(d);raum(d,tail?1:.7,tail);
-  let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const f=.03*SR;for(let i=0;i<d.length;i++)d[i]*=peak/m*Math.min(1,(d.length-1-i)/f);
+  let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const f=(tail?.9:.03)*SR;for(let i=0;i<d.length;i++)d[i]*=peak/m*Math.min(1,(d.length-1-i)/f);
   return snd[k]=b
 }
 // vary: kleine Zufallsabweichung, damit schnelles Tippen nicht mechanisch klingt
