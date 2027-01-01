@@ -141,14 +141,57 @@ html[data-rail=right]{--navr:env(safe-area-inset-right,0px);--r:0px}html[data-ra
 "use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.5.0";
+const FB={"apiKey": "AIzaSyDLQJ74JjH7ScrJ4b5Frl6bRbxcfX-uR4o", "appId": "1:577715327752:web:e442aad6852d3cb42252bd", "messagingSenderId": "577715327752", "projectId": "carrom-scorekeeper", "authDomain": "carrom-scorekeeper.firebaseapp.com", "databaseURL": "https://carrom-scorekeeper-default-rtdb.europe-west1.firebasedatabase.app", "storageBucket": "carrom-scorekeeper.firebasestorage.app"}, VERSION="5.6.0";
 const dbUrl=L("db",FB.databaseURL).replace(/\/+$/,"");
 let auth=null,user=null,db,off=0,online=false;
 let P={names:L("names",[]),mode:L("mode",2),target:L("target","25"),players:L("players",3)};for(let i=0;i<8;i++)if(!P.names[i])P.names[i]="Spieler "+(i+1);
 let known=[],fi=null,lastWin=null,gid=null,cfg=null,rounds=[],cur=Array(8).fill(0),canUndo=false,shown=false,busy=false,view="setup",hs=null,hsRef=null,tab="rank",tvOn=false,tmr,prevF=[];
-const sound=L("sound",true),click=new Audio("click.mp3");let ac;
+let sound=L("sound",true);
 const applyTheme=()=>{const t=L("theme","auto");if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t};applyTheme();
-const tick=()=>{if(sound){try{click.currentTime=0;click.play().catch(()=>{})}catch(e){}}};
+/* ---- Klänge: Holz und Stein, einmal berechnet statt als Datei geladen ---- */
+const SR=44100;let ac;const snd={};
+// Anschlag ab Sekunde t: m = Teiltöne [Hz, Lautstärke, Abklingzeit], n = Anteil des Aufprallgeräuschs
+function hit(d,t,g,m,n=0){
+  const s=Math.round(t*SR),at=.0006*SR;
+  for(const [f,v,q] of m){const w=2*Math.PI*f/SR,e=Math.min(d.length,s+Math.round(q*7*SR));for(let i=s;i<e;i++){const k=i-s;d[i]+=g*v*Math.sin(w*k)*Math.exp(-k/SR/q)*Math.min(1,k/at)}}
+  let lp=0;for(let i=s,e=Math.min(d.length,s+Math.round(.02*SR));n&&i<e;i++){lp+=.45*(Math.random()*2-1-lp);d[i]+=g*n*lp*Math.exp(-(i-s)/SR/.0025)}
+}
+const stein=(d,t,g,f=1)=>hit(d,t,g,[[1850*f,.5,.011],[3120*f,.28,.007],[4700*f,.12,.004],[430*f,.45,.022],[215*f,.35,.03]],.7);
+const brett=(d,t,g,f=1)=>hit(d,t,g,[[150*f,.8,.05],[262*f,.5,.035],[610*f,.2,.015]],.35);
+const stab=(d,t,g,f,q=.35)=>hit(d,t,g,[[f,.8,q],[f*3.98,.18,q*.28],[f*9.6,.05,q*.08]],.12);
+// Raumhall: kurze Reflexionen, für den Sieg zusätzlich eine weiche Fahne
+function raum(d,w,tail){
+  const x=d.slice();for(const [ms,g] of [[11,.3],[19,.22],[31,.15],[47,.09]]){const o=Math.round(ms*SR/1000);let lp=0;for(let i=o;i<d.length;i++){lp+=.3*(x[i-o]-lp);d[i]+=w*g*lp}}
+  if(tail)for(const ms of [61,73,89,101]){const o=Math.round(ms*SR/1000),c=new Float32Array(d.length);let lp=0;for(let i=o;i<d.length;i++){lp+=.4*(x[i-o]+.72*c[i-o]-lp);c[i]=lp;d[i]+=w*.09*lp}}
+}
+const KLANG={
+  tap:[.3,.4,d=>stein(d,0,1)],
+  plus:[.3,.42,d=>stein(d,0,1,1.16)],
+  minus:[.3,.42,d=>stein(d,0,1,.8)],
+  // Runde eintragen: Striker trifft, Steine klackern, einer fällt ins Loch
+  runde:[.8,.75,d=>{stein(d,0,1,.86);brett(d,0,.5);stein(d,.055,.5,1.1);stein(d,.1,.28,1.24);brett(d,.25,.75,.85);stein(d,.255,.16,.7);brett(d,.335,.25,.95)}],
+  sieg:[2.8,.7,d=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>stab(d,i*.12,.55,f));[261.63,523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>stab(d,.56+i*.012,i?.42:.6,f,.6))},1]
+};
+function klang(k){
+  if(snd[k])return snd[k];
+  const [len,peak,bau,tail]=KLANG[k],b=new AudioBuffer({length:Math.round(len*SR),sampleRate:SR,numberOfChannels:1}),d=b.getChannelData(0);
+  bau(d);raum(d,tail?1:.7,tail);
+  let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const f=.03*SR;for(let i=0;i<d.length;i++)d[i]*=peak/m*Math.min(1,(d.length-1-i)/f);
+  return snd[k]=b
+}
+// vary: kleine Zufallsabweichung, damit schnelles Tippen nicht mechanisch klingt
+function play(k,{delay=0,vol=1,vary=.05}={}){
+  if(!sound)return;
+  try{
+    if(!ac){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)()}
+    const b=klang(k),t0=performance.now(),go=()=>{
+      if(performance.now()-t0>500)return; // Ton war gesperrt: lieber auslassen als verspätet abspielen
+      const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=1+(Math.random()*2-1)*vary;g.gain.value=vol*(1-Math.random()*vary*3);
+      s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+delay)};
+    ac.state==="running"?go():ac.resume().then(go,()=>{})
+  }catch(e){}
+}
+if(sound)setTimeout(()=>{try{Object.keys(KLANG).forEach(klang)}catch(e){}},600);
 const toast=t=>{const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)};
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let wl;async function wake(on){try{if(on){wl=await navigator.wakeLock.request("screen")}else if(wl){wl.release();wl=null}}catch(e){}}
@@ -234,7 +277,7 @@ function live(){
     names:m===2?[nm(0)+"/"+nm(1),nm(2)+"/"+nm(3)]:[...Array(act())].map((_,i)=>nm(i)),scores:t,rounds_played:rounds.length,last_update:TS()})
 }
 async function newGame(){
-  tick();buzz(30);W("names",P.names);W("mode",P.mode);W("target",P.target);W("players",P.players);
+  buzz(30);W("names",P.names);W("mode",P.mode);W("target",P.target);W("players",P.players);
   let id;for(let i=0;i<12;i++){id="C-"+(1000+Math.floor(Math.random()*9000));if(!(await db.child("games/"+id+"/config").get()).exists())break}
   const c={mode:+P.mode,target:parseInt(P.target)||25,is_paused:false,round_start_ts:TS(),elapsed_seconds:0};
   if(+P.mode===3)c.players=Math.min(8,Math.max(2,+P.players||3));
@@ -252,7 +295,7 @@ function submit(){
   if(!gid||!cfg||busy)return;if(cfg.is_paused){toast("Pause – Zeit gestoppt");return}
   const a=act(),v=cur.slice(0,a),sum=v.reduce((x,y)=>x+y,0);
   if(mode()===3&&sum!==12&&sum!==17)toast("Hinweis: Summe ist nicht 12 oder 17");
-  busy=true;setTimeout(()=>busy=false,900);tick();buzz(20);
+  busy=true;setTimeout(()=>busy=false,900);play("runde",{vary:.02});buzz(20);
   const t=totals().map((x,i)=>x+v[i]),w=evalWin(t,rounds.length+1,mode(),target()),sec=elapsed(),pts={};
   v.forEach((x,i)=>pts[String(i)]=x);
   db.child("games/"+gid+"/rounds").push({points:pts,duration:mmss(sec)});
@@ -282,10 +325,10 @@ function checkWin(){
   ov(`<div class="modal"><div class="md"><h2 style="font-size:26px">${esc(dname(w))} ${mode()===2?"haben":"hat"} gewonnen!</h2><div class="res${t.length>3?" m":""}">${t.map((v,i)=>{const f=1-Math.min(1,v/target());return big(i,v,f,f,i===w?1:0)}).join("")}</div>${chartHtml()}
   <p style="margin-top:0">${stoch?"Nach 8 Runden vorne.":"Ziel erreicht."} Statistik wurde aktualisiert.</p>
   <button class="pri" data-a="rematch" style="margin-bottom:10px">Revanche – gleiche Spieler</button><button class="wi" data-a="wimg" style="width:100%;margin-bottom:10px">${ico("img")}Ergebnis als Bild teilen</button><button class="ghost" data-a="leave" style="width:100%">Zurück</button></div></div>`);
-  confetti();fanfare()
+  confetti();play("sieg",{delay:.45,vary:0})
 }
 function togglePause(){
-  if(!cfg)return;tick();
+  if(!cfg)return;
   cfg.is_paused?db.child("games/"+gid+"/config").update({is_paused:false,round_start_ts:TS()}):
   db.child("games/"+gid+"/config").update({is_paused:true,elapsed_seconds:elapsed()})
 }
@@ -295,7 +338,6 @@ function share(){
 }
 
 /* ---- Effekte & Extras ---- */
-function fanfare(){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.14;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.2,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.45)})}catch(e){}}
 function confetti(){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;z-index:50;pointer-events:none";c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);
@@ -369,7 +411,7 @@ async function scan(){
       e.name==="NotFoundError"?"Dieses Gerät hat keine Kamera. Gib stattdessen die ID ein.":"Die Kamera lässt sich gerade nicht öffnen. Versuch es noch einmal oder gib die ID ein."
   }finally{done=true;stop()}
 }
-function spin(opts){const el=$("#dr");if(!el)return;let i=0,k=0;const t=setInterval(()=>{el.textContent=opts[i++%opts.length];if(++k>14){clearInterval(t);el.textContent=opts[Math.floor(Math.random()*opts.length)];buzz(30)}},90)}
+function spin(opts){const el=$("#dr");if(!el)return;let i=0,k=0;const t=setInterval(()=>{el.textContent=opts[i++%opts.length];play(k<14?"tap":"runde",{vol:k<14?.45:.8});if(++k>14){clearInterval(t);el.textContent=opts[Math.floor(Math.random()*opts.length)];buzz(30)}},90)}
 function drawM(){
   ov(`<div class="modal"><div class="md"><h2>Auslosung</h2><div id="dr" >Wer fängt an?</div>
   <div class="row"><button data-a="who">Wer beginnt?</button><button data-a="coin">Münzwurf</button></div><button class="ghost" data-a="cl" style="width:100%;margin-top:10px">Schließen</button></div></div>`)
@@ -605,7 +647,7 @@ function info(){
   const seg=(a,o,c)=>`<div class="seg">${o.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${v===c?"on":""}">${l}</button>`).join("")}</div>`;
   ov(`<div class="sheet" data-t="info"><header><img src="icon-192.png" alt=""><h1>Carrom <span>Master</span></h1></header><div class="body">
   <h2>„${SPRUCH[spruch]}“</h2><p style="color:var(--mute);margin:0 0 14px">App von Senior Codemaster Flo · Version ${VERSION}</p>
-  <div class="box"><div class="set" style="margin-top:0"><span>Design</span>${seg("thm",[["auto","Auto"],["light","Hell"],["dark","Dunkel"]],L("theme","auto"))}</div><div class="set"><span>Klick-Sound</span>${seg("snd",[["1","An"],["0","Aus"]],L("sound",true)?"1":"0")}</div></div>
+  <div class="box"><div class="set" style="margin-top:0"><span>Design</span>${seg("thm",[["auto","Auto"],["light","Hell"],["dark","Dunkel"]],L("theme","auto"))}</div><div class="set"><span>Sound</span>${seg("snd",[["1","An"],["0","Aus"]],L("sound",true)?"1":"0")}</div></div>
   <h2>Admin</h2><div class="box">${user?`<div>Angemeldet als <b style="overflow-wrap:anywhere">${esc(user.email)}</b></div><div class="row" style="margin-top:12px"><button data-a="adpw" style="padding:0 6px">Passwort ändern</button><button data-a="adout" class="ghost">Abmelden</button></div>`:`<div style="color:var(--mute);margin-bottom:12px">Zum Bearbeiten der Bestenliste. Mitspielen geht ohne Anmeldung.</div><button data-a="adin" style="width:100%">Als Admin anmelden</button>`}</div>
   <h2>Technik</h2><div class="box"><label style="margin-top:0">Live-API für Anzeigen (tippen zum Kopieren)</label><button data-a="api" class="ghost" style="width:100%;font-size:13px;word-break:break-all;padding:10px">${esc(api)}</button>
   <label for="du">Datenbank-URL (App neu laden nach Änderung)</label><input id="du" value="${esc(dbUrl)}" autocapitalize="off" autocorrect="off">
@@ -615,7 +657,7 @@ function info(){
 /* ---- Events ---- */
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
-  if(a!=="tvx"&&a!=="go")tick();
+  if(a!=="tvx"&&a!=="go"&&a!=="snd")play(a==="p"||a==="rp"?"plus":a==="m"||a==="rm"?"minus":"tap");
   if(b.dataset.arm!=null&&!b.dataset.on){b.dataset.on=1;const o=b.textContent;b.textContent="Sicher? Nochmal tippen";setTimeout(()=>{delete b.dataset.on;b.textContent=o},4000);return}
   switch(a){
     case"mode":P.mode=+b.dataset.v;P.target=P.mode===3?"66":"25";W("mode",P.mode);W("target",P.target);paint(true);break;
@@ -646,7 +688,7 @@ document.addEventListener("click",e=>{
     case"shuf":{const c=+P.mode===2?4:P.players,a=P.names.slice(0,c);for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}a.forEach((x,k)=>P.names[k]=x);W("names",P.names);paint(true);toast(+P.mode===2?"Teams ausgelost":"Reihenfolge gemischt");break}
     case"thm":W("theme",b.dataset.v);applyTheme();info();break;
     case"api":navigator.clipboard.writeText(dbUrl+"/live_api.json");toast("API-Link kopiert");break;
-    case"snd":W("sound",b.dataset.v==="1");info();toast("Gespeichert – App neu laden");break;
+    case"snd":sound=b.dataset.v==="1";W("sound",sound);info();play("runde");break;
     case"sdb":{const u=$("#du").value.trim();if(/^https:\/\/.+/.test(u))askPw(()=>{W("db",u);location.reload()},info);else toast("Ungültige URL");break}
   }
 });
